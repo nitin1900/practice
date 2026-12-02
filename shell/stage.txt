@@ -1,0 +1,56 @@
+================================================================================
+                  UNIX SHELL IN C — RECOMMENDED ROADMAP
+================================================================================
+
+Don't try to build bash on day 1 — build one working milestone at a time.
+
+--------------------------------------------------------------------------------
+  STAGES
+--------------------------------------------------------------------------------
+
+[ ] Stage 1 — Basic REPL & Running Programs
+    - Print a prompt, read input safely with getline(), tokenize on
+      whitespace, and run commands via fork() + execvp() + waitpid().
+    - Handle Ctrl+D (EOF) and empty lines cleanly.
+
+[ ] Stage 2 — Built-in Commands
+    - Implement: cd (chdir), pwd (getcwd), exit, export/unset (setenv/unsetenv).
+    - Key concept: cd has to run in the parent shell process, not a forked child.
+
+[ ] Stage 3 — I/O Redirection (<, >, >>)
+    - Use open() and dup2() in the child before execvp(), and close unused
+      file descriptors.
+
+[ ] Stage 4 — Pipes (ls -la | grep .c | wc -l)
+    - Chain pipe() calls across multiple forked processes.
+    - Classic bug to watch for: Every process must close unused read/write
+      ends of every pipe, or downstream commands will hang waiting for EOF.
+
+[ ] Stage 5 — Quotes, Signals & Background Jobs (&)
+    - Handle 'single' and "double" quotes properly in your lexer.
+    - Use sigaction() so Ctrl+C (SIGINT) interrupts the running foreground
+      command without killing your shell.
+    - Reap background children (&) using waitpid(-1, ..., WNOHANG) / SIGCHLD
+      so you don't leave zombie processes.
+
+[ ] Stage 6 (Optional) — Extra Challenges
+    - Logical operators (&& / ||)
+    - Environment variable expansion ($HOME)
+    - Command history with readline
+
+--------------------------------------------------------------------------------
+  TWO HABITS THAT WILL SAVE YOU HOURS IN C
+--------------------------------------------------------------------------------
+
+1. Compile with strict warnings and AddressSanitizer during development:
+
+       gcc -Wall -Wextra -Werror -g -fsanitize=address,undefined main.c -o mysh
+
+2. Keep your parser separate from your executor:
+
+       char *line  -->  Command struct / pipeline  -->  execute
+
+   Doing this early prevents rewriting everything when adding redirection
+   and pipes later.
+
+================================================================================
